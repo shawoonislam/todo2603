@@ -17,6 +17,14 @@ const userSchema = new Schema({
     terms: {
          type: Boolean,
           required: true
+    },
+    otp: {
+        type: String,
+        required: true
+    },
+    verify: {
+        type: Boolean,
+        default: false
     }
 
 })
