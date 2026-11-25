@@ -4,6 +4,7 @@ const User = require('../models/userModel')
 const otpGenerator = require('otp-generator')
 
 
+
 const transporter = nodemailer.createTransport({
   service: "gmail",
   port: 587,
@@ -60,13 +61,18 @@ let registrationController = async (req,res)=>{
 
     user.save()
   
+    let token = jwt.sign({
+        email: user.email
+    },"lskdfj",{
+        expiresIn: "1d"
+    })
 
     try {
         const info = await transporter.sendMail({
             from: '"Example Team"', // sender address
             to: email, // list of recipients
             subject: "Hello", // subject line
-            html: `<b>${otp}</b>`, // HTML body
+            html: `<a href='http://localhost:3000/verify-email/${token}'>${otp}</a>`, // HTML body
         });
 
   console.log("Message sent: %s", info.messageId);
@@ -84,12 +90,23 @@ let registrationController = async (req,res)=>{
 }
 
 let otpVerifyController = async (req,res) => {
-    let {otp} = req.body
+    let {otp,token} = req.body
 
-    let data = await User.findOne({otp:otp})
+    if(!token){
+        return res.status(400).json({
+            success: false,
+            message: "Invalid Token"
+        })
+    }
 
-    if(data){
-        await User.findOneAndUpdate({otp: otp}, {verify: true, otp: ""})
+    var decoded = await jwt.verify(token, 'lskdfj');
+
+    console.log(decoded)
+
+    let data = await User.findOne({email: decoded.email})
+
+    if(data.otp == otp){
+        await User.findOneAndUpdate({email: decoded.email}, {verify: true, otp: ""})
          res.status(200).json({
             success: true,
             message: "Verified"
@@ -113,7 +130,11 @@ let loginController = async (req,res) => {
             res.status(200).json({
                 success: true,
                 message: "Logged in",
-                data: data
+                data: {
+                    email: data.email,
+                    fullname: data.fullname,
+                    verify: data.verify
+                }
             })
         }else{
             res.status(400).json({
