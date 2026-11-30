@@ -1,266 +1,148 @@
 import React, { useState } from 'react';
-import { AuthPage, User } from '../types';
-import { authService } from '../services/authService';
-import { UserPlus, Mail, Lock, User as UserIcon, Eye, EyeOff, CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
-import { GoogleLogo, GoogleAccountModal } from './GoogleAccountModal';
-import axios from 'axios'
+import axios from 'axios';
+import { ArrowRight, UserRound } from 'lucide-react';
+import { AuthPage } from '../types';
 
 interface RegisterViewProps {
   onNavigate: (page: AuthPage) => void;
-  onRegistered: (email: string) => void;
-  onGoogleSuccess: (user: User) => void;
 }
 
-export const RegisterView: React.FC<RegisterViewProps> = ({
-  onNavigate,
-  onRegistered,
-  onGoogleSuccess,
-}) => {
+interface RegistrationResponse {
+  success: boolean;
+  message: string;
+}
 
-  const [formData,setFormData] = useState({
-    fullname: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-    terms: false
-  })
-
-  const [showPassword, setShowPassword] = useState(false);
+export const RegisterView: React.FC<RegisterViewProps> = ({ onNavigate }) => {
+  const [fullname, setFullname] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [googleSuccessAlert, setGoogleSuccessAlert] = useState<string | null>(null);
-  const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
-  const [success,setSuccess] = useState('')
+  const [success, setSuccess] = useState('');
 
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setSuccess('');
+    setLoading(true);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-      let data = await axios.post('http://localhost:5000/registration',formData)
-      console.log(data.data)
-      if(data.data.success){
-        setSuccess(data.data.message)
-        setFormData({
-          fullname: "",
-          email: "",
-          password: "",
-          confirmPassword: "",
-          terms: false
-        })
-      }else{
-          // error msg ta nite kaj krben
+    try {
+      const { data } = await axios.post<RegistrationResponse>(
+        'http://localhost:5000/registration',
+        { fullname, email, password },
+      );
+
+      if (data.success) {
+        setSuccess(data.message);
+        setFullname('');
+        setEmail('');
+        setPassword('');
+      } else {
+        setError(data.message);
       }
-
+    } catch (err: unknown) {
+      if (axios.isAxiosError<{ message?: string }>(err)) {
+        setError(err.response?.data?.message ?? err.message);
+      } else if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Unable to create your account.');
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
-  let handleChange = (e)=>{
-    console.log(formData.terms)
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.name == "terms" ? !formData.terms : e.target.value
-    })
-  }
-
-
-
   return (
-    <div className="w-full max-w-md mx-auto py-8 px-4">
-      
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
-        {success && 
-        <div className="mb-5 p-3 rounded-xl bg-green-50 border border-green-200 text-green-700 text-xs font-medium">
-           {success}
-          </div>
-          }
-        {/* Header */}
-        <div className="text-center mb-6">
-          <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center mx-auto mb-3">
-            <UserPlus className="w-6 h-6" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Create an Account
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Sign up to manage your tasks with full backend support
-          </p>
+    <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <div className="mb-7 text-center">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          <UserRound className="h-6 w-6" />
         </div>
-
-        {/* Continue with Google Button (as requested by user) */}
-        <button
-          type="button"
-          onClick={() => setIsGoogleModalOpen(true)}
-          className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 hover:border-slate-400 shadow-2xs transition-all flex items-center justify-center gap-2.5 mb-4 group"
-        >
-          <GoogleLogo className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
-          <span>Continue with Google</span>
-        </button>
-
-        {/* Visual Divider */}
-        <div className="relative my-4">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-slate-200"></div>
-          </div>
-          <div className="relative flex justify-center text-xs">
-            <span className="bg-white px-3 text-slate-400 font-medium">or register manually</span>
-          </div>
-        </div>
-
-        {/* Step indicator */}
-        <div className="mb-5 p-3 bg-indigo-50/70 border border-indigo-100 rounded-xl flex items-center gap-3">
-          <div className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
-            1
-          </div>
-          <div className="text-xs text-indigo-950 leading-relaxed">
-            <span className="font-semibold text-indigo-900">Step 1 of 2:</span> Enter details. Next screen will simulate the 6-digit Gmail verification code.
-          </div>
-        </div>
-
-
-        {error && (
-          <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Full Name */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Full Name
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                <UserIcon className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                required
-                value={formData.fullname}
-                name="fullname"
-                onChange={handleChange}
-                placeholder="e.g. Mahdi Hasan"
-                className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-colors placeholder:text-slate-400"
-              />
-            </div>
-          </div>
-
-          {/* Email with Quick Google button */}
-          <div>
-           
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                <Mail className="w-4 h-4" />
-              </div>
-              <input
-                type="email"
-                name='email'
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="you@gmail.com"
-                className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-colors placeholder:text-slate-400"
-              />
-            </div>
-          </div>
-
-          {/* Password */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Password
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                <Lock className="w-4 h-4" />
-              </div>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                name="password"
-                required
-                value={formData.password}
-                onChange={handleChange}
-                placeholder="At least 6 characters"
-                className="w-full pl-9 pr-10 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-colors placeholder:text-slate-400"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-hidden"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Confirm Password */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Confirm Password
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                <Lock className="w-4 h-4" />
-              </div>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                name="confirmPassword"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                placeholder="Re-type your password"
-                className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-colors placeholder:text-slate-400"
-              />
-            </div>
-            {formData.password && formData.confirmPassword && (
-              <p className={`text-[11px] mt-1 font-medium ${formData.password === formData.confirmPassword ? 'text-emerald-600' : 'text-rose-500'}`}>
-                {formData.password === formData.confirmPassword ? '✓ Passwords match' : '✕ Passwords do not match'}
-              </p>
-            )}
-          </div>
-
-          {/* Terms checkbox */}
-          <div className="flex items-center gap-2 pt-1">
-            <input
-              type="checkbox"
-              id="terms"
-              name='terms'
-              checked={formData.terms}
-              onChange={handleChange}
-              className="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 focus:ring-offset-0"
-            />
-            <label htmlFor="terms" className="text-xs text-slate-600 cursor-pointer">
-              I agree to the <span className="text-indigo-600 hover:underline">Terms of Service</span> and <span className="text-indigo-600 hover:underline">Privacy Policy</span>
-            </label>
-          </div>
-
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full mt-2 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white text-sm font-semibold rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2"
-          >
-            {loading ? (
-              <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <>
-                <span>Continue to Email Verification</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
-          </button>
-        </form>
-
-        {/* Footer link */}
-        <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-          <p className="text-xs text-slate-500">
-            Already have an account?{' '}
-            <button
-              onClick={() => onNavigate('login')}
-              className="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
-            >
-              Sign In
-            </button>
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Create your account</h1>
+        <p className="mt-2 text-sm text-slate-500">Get started with TaskFlow for free.</p>
       </div>
 
-      
-    </div>
+      {success && (
+        <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+          {success}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          {error}
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="register-name" className="mb-1.5 block text-sm font-medium text-slate-700">
+            Full name
+          </label>
+          <input
+            id="register-name"
+            name="fullname"
+            type="text"
+            autoComplete="name"
+            value={fullname}
+            onChange={(event) => setFullname(event.target.value)}
+            placeholder="Your name"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="register-email" className="mb-1.5 block text-sm font-medium text-slate-700">
+            Email
+          </label>
+          <input
+            id="register-email"
+            name="email"
+            type="text"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@example.com"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="register-password" className="mb-1.5 block text-sm font-medium text-slate-700">
+            Password
+          </label>
+          <input
+            id="register-password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="Choose a password"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {loading ? 'Creating account…' : 'Create account'}
+          {!loading && <ArrowRight className="h-4 w-4" />}
+        </button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-slate-600">
+        Already have an account?{' '}
+        <button
+          type="button"
+          onClick={() => onNavigate('login')}
+          className="font-semibold text-indigo-600 hover:text-indigo-700"
+        >
+          Sign in
+        </button>
+      </p>
+    </section>
   );
 };
