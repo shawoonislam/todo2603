@@ -17,7 +17,7 @@ mongoose.connect(process.env.MONGODB_URL).then(()=>{
 
 let port = process.env.PORT || 5000
 
-let pattern = /^[\w.!#$%&'*+/=?^_{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+
 
 
 app.post('/registration',registrationController)
