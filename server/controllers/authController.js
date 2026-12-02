@@ -189,6 +189,8 @@ let forgotPasswordController = async (req,res) => {
 
 }
 
+// ad
+
 let resetPasswordController = async (req,res) => {
     let {token} = req.params
     let {newPassword, confirmPassword}  = req.body
