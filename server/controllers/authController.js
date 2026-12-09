@@ -119,17 +119,22 @@ let loginController = async (req,res) => {
 
     let data = await User.findOne({email: email})
 
+    let accessToken = jwt.sign({
+        email: data.email,
+        fullname: data.fullname,
+        verify: data.verify,
+        role: data.role,
+    },"qopwirlkfmhv",{
+        expiresIn: "10d"
+    })
+
     if(data){
         let compare = bcrypt.compareSync(password, data.password);
         if(compare){
             res.status(200).json({
                 success: true,
                 message: "Logged in",
-                data: {
-                    email: data.email,
-                    fullname: data.fullname,
-                    verify: data.verify
-                }
+                accessToken: accessToken
             })
         }else{
             res.status(400).json({

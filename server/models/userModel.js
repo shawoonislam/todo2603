@@ -25,6 +25,11 @@ const userSchema = new Schema({
     verify: {
         type: Boolean,
         default: false
+    },
+    role: {
+        type: String,
+        enum: ["admin", "viewer", "editor"],
+        default: "viewer"
     }
 
 })
