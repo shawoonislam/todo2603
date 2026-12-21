@@ -4,7 +4,7 @@ const mongoose = require('mongoose')
 
 const cors = require('cors')
 const { registrationController, otpVerifyController, loginController, forgotPasswordController, resetPasswordController, resendOtp } = require('./controllers/authController')
-const { createTodoController } = require('./controllers/todoController')
+const { createTodoController, getAllTodo, deleteTodo, updateTodo, allLowTodo } = require('./controllers/todoController')
 const adminMiddleware = require('./middleware/adminMiddleWare')
 const createCategoryController = require('./controllers/categoryController')
 const app = express()
@@ -46,6 +46,12 @@ app.post('/resend/otp',resendOtp)
 // todo create
 app.post("/create/todo", adminMiddleware,upload.single("photo") ,createTodoController)
 app.post("/create/category", adminMiddleware ,createCategoryController)
+app.get("/alltodo",getAllTodo)
+app.delete("/delete/:id",deleteTodo)
+app.post("/update/:id",upload.single("photo"),updateTodo)
+app.get("/alllowtodo",allLowTodo)
+
+
 
 
 
