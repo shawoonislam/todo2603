@@ -1,4 +1,50 @@
 let Todo = require("../models/todoModel")
+const { readSheet } = require("read-excel-file/node")
+
+const schema = {
+    "task": {
+        prop: "task",
+        type: String
+    },
+
+    "description": {
+        prop: "description",
+        type: String
+    },
+
+    "priority": {
+        prop: "priority",
+        type: String
+    },
+
+    "date": {
+        prop: "date",
+        type: Date
+    },
+
+    "checklist": {
+        prop: "checklist",
+        type: String,
+        parse(value) {
+            return JSON.parse(value);
+        }
+    },
+
+    "category": {
+        prop: "category",
+        type: String
+    },
+
+    "owner": {
+        prop: "owner",
+        type: String
+    },
+
+    "image": {
+        prop: "image",
+        type: String
+    }
+};
 
 let createTodoController = async (req,res) => {
     let {task,description,priority,date,checkList,category,owner} = req.body
@@ -92,5 +138,64 @@ let allLowTodo = async (req,res) => {
 }
 
 
+let searchController = async (req,res) => {
+    const { search } = req.query;
 
-module.exports = {createTodoController,getAllTodo,deleteTodo,updateTodo,allLowTodo}
+    if(!search)
+    {
+        return
+    }
+    let data = await Todo.find({
+        // owner: req.body.owner,
+        $or: [
+            {
+                task: {
+                    $regex: search,
+                    $options: "i"
+                }
+            },
+            {
+                description: {
+                    $regex: search,
+                    $options: "i"
+                }
+            },
+            {
+                description: {
+                    $regex: search,
+                    $options: "i"
+                }
+            },
+            {
+                "checkList.subTask": {
+                    $regex: search,
+                    $options: "i"
+                }
+            },
+            
+        ]
+    })
+
+    res.status(200).json({
+        data: data
+    })
+
+}
+
+let bulkuploadController = async (req,res)=>{
+
+    const { objects  } = await readSheet(req.file.path, { schema })
+
+
+    const todos = objects.map(item => ({
+            task: item.task.prop,
+            description: item.description.prop,
+            priority: item.priority.prop,
+            date: item.date.prop,
+            checkList: JSON.parse(item.checklist.prop),
+        })
+    );
+    await Todo.insertMany(todos)
+}
+
+module.exports = {createTodoController,getAllTodo,deleteTodo,updateTodo,allLowTodo,searchController,bulkuploadController}

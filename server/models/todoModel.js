@@ -33,19 +33,19 @@ const todoSchema = new Schema({
         ],
    },
 
-   category: {
-        type: Schema.Types.ObjectId,
-        ref: "Category",
-        required: true
-   },
+//    category: {
+//         type: Schema.Types.ObjectId,
+//         ref: "Category",
+  
+//    },
 
-   owner:{
+//    owner:{
  
-        type: Schema.Types.ObjectId,
-        ref: "User",
-        required: true
+//         type: Schema.Types.ObjectId,
+//         ref: "User",
 
-   },
+
+//    },
 
    image: String
 

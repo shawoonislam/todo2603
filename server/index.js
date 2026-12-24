@@ -1,10 +1,12 @@
+const dns = require("node:dns");
+dns.setServers(["1.1.1.1", "8.8.8.8"]);
 require('dotenv').config()
 const express = require('express')
 const mongoose = require('mongoose')
 
 const cors = require('cors')
 const { registrationController, otpVerifyController, loginController, forgotPasswordController, resetPasswordController, resendOtp } = require('./controllers/authController')
-const { createTodoController, getAllTodo, deleteTodo, updateTodo, allLowTodo } = require('./controllers/todoController')
+const { createTodoController, getAllTodo, deleteTodo, updateTodo, allLowTodo, searchController, bulkuploadController } = require('./controllers/todoController')
 const adminMiddleware = require('./middleware/adminMiddleWare')
 const createCategoryController = require('./controllers/categoryController')
 const app = express()
@@ -50,6 +52,8 @@ app.get("/alltodo",getAllTodo)
 app.delete("/delete/:id",deleteTodo)
 app.post("/update/:id",upload.single("photo"),updateTodo)
 app.get("/alllowtodo",allLowTodo)
+app.post("/search",searchController)
+app.post("/bulk/upload",upload.single("file"),bulkuploadController)
 
 
 
